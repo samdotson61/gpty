@@ -4,6 +4,21 @@ All notable changes to gpty are documented here. Versioning is semver in
 lockstep with `internal/buildinfo.Version` and the docs vault (patch=fix,
 minor=feature, major=breaking; one cohesive feature = one minor).
 
+## [0.9.3] — 2026-12-01
+
+### Fixed
+- **Release tooling only:** `scripts/release.sh` pushed a Homebrew formula
+  with blank `sha256` lines when run on Windows (the 0.9.2 release was the
+  first cut there). Perl's `shasum` on Windows writes `hash *./file` (binary
+  mode) where macOS/Linux write `hash  ./file`, and the checksum lookup only
+  matched the latter. The lookup now accepts both, and the script refuses to
+  push the tap if any checksum is missing. It also packages the Windows zips
+  with Windows' built-in `tar.exe` when Info-ZIP isn't installed (Git Bash
+  ships none), so releases run from either machine. The tap was corrected by
+  hand the same hour and verified against the published downloads; the
+  v0.9.2 binaries and `checksums.txt` were always correct and stand — no new
+  release.
+
 ## [0.9.2] — 2026-12-01
 
 ### Fixed

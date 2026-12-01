@@ -11,6 +11,18 @@ set -euo pipefail
 info() { printf '==> %s\n' "$*"; }
 err()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
+# zipdir OUT.zip DIR — Info-ZIP when present; on Windows (Git Bash ships no
+# zip) fall back to the built-in bsdtar, which writes the same layout.
+zipdir() {
+    if command -v zip >/dev/null 2>&1; then
+        zip -qr "$1" "$2"
+    elif [[ -x /c/Windows/System32/tar.exe ]]; then
+        /c/Windows/System32/tar.exe -a -cf "$1" "$2"
+    else
+        err "need zip (or Windows tar.exe) to package the Windows builds"
+    fi
+}
+
 TAG="${1:-}"
 [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || err "usage: scripts/release.sh vX.Y.Z"
 VERSION="${TAG#v}"
@@ -50,7 +62,7 @@ for t in $TARGETS; do
     cp README.md LICENSE NOTICE "$stage/"
     if [[ "$GOOS" == "windows" ]]; then
         cp install.ps1 install.cmd "$stage/"
-        (cd dist && zip -qr "$name.zip" "$name")
+        (cd dist && zipdir "$name.zip" "$name")
     else
         tar -czf "dist/$name.tar.gz" -C dist "$name"
     fi
@@ -83,7 +95,14 @@ gh release create "$TAG" dist/*.tar.gz dist/*.zip dist/checksums.txt \
 # push it, so `brew upgrade gpty` never lags the binaries. Skipped (loudly) if the
 # tap repo isn't reachable — the GitHub release is already published by here.
 TAP_REPO="${GPTY_TAP_REPO:-samdotson61/homebrew-tap}"
-sha_for() { awk -v f="./gpty_${VERSION}_$1.tar.gz" '$2 == f {print $1}' dist/checksums.txt; }
+# shasum on Windows (Perl, binary mode) writes "hash *./file"; macOS/Linux
+# write "hash  ./file". Strip the optional '*' so both match: the 0.9.2
+# release, the first cut from Windows, pushed a formula with blank checksums.
+sha_for() { awk -v f="./gpty_${VERSION}_$1.tar.gz" '{n = $2; sub(/^\*/, "", n)} n == f {print $1}' dist/checksums.txt; }
+for t in darwin_arm64 darwin_amd64 linux_arm64 linux_amd64; do
+    [[ "$(sha_for "$t")" =~ ^[0-9a-f]{64}$ ]] ||
+        err "no checksum for $t in dist/checksums.txt — refusing to push a broken formula (the GitHub release itself is already published)"
+done
 
 if tapdir=$(mktemp -d) && git clone -q "https://github.com/$TAP_REPO.git" "$tapdir" 2>/dev/null; then
     mkdir -p "$tapdir/Formula"
