@@ -4,6 +4,36 @@ All notable changes to gpty are documented here. Versioning is semver in
 lockstep with `internal/buildinfo.Version` and the docs vault (patch=fix,
 minor=feature, major=breaking; one cohesive feature = one minor).
 
+## [0.9.2] — 2026-12-01
+
+### Fixed
+- **`gmux`, the `tmux` alias and `gpty` attach failed in every elevated
+  terminal** with `open terminal failed: not a terminal` — in practice every
+  Windows Terminal tab when its settings have `"elevate": true`. Root cause
+  (diagnosed live): tmux's server opens the client's terminal *by name*, the
+  shared server runs at normal integrity because agents start it in the
+  background, and Windows blocks lower-integrity processes from opening an
+  elevated console. Raw MSYS2 tmux fails identically; non-elevated consoles,
+  and a server started from the elevated tab itself, both work. Now, from an
+  elevated console on Windows, the attaching client runs inside a cygwin pty
+  allocated by `script(1)` — a cygwin object the server *can* open — with
+  gmux relaying keystrokes into it (read as UTF-16, so Unicode survives;
+  Ctrl-C passes through as a keystroke) and keeping the pty's size in step
+  with the console. A small bash loop inside the pty session applies size
+  changes with `stty`, using only builtins between changes. Non-elevated
+  consoles keep the direct path. Verified in a real elevated Windows Terminal
+  tab against a server started the way agents start it: attach, typing,
+  Unicode, Ctrl-C, and grow/shrink resizes matching a direct attach exactly.
+  `gpty doctor` reports when the relay is in use; `GPTY_NO_PTY_WRAP=1` turns
+  it off. Pane shells still run at the server's normal integrity, as before.
+
+### Changed
+- `golang.org/x/sys` is now a direct dependency (it was already in the
+  module graph) for the console and token APIs.
+- The "use script(1) from the same msys install as tmux" rule (0.9.1) now
+  lives in one helper, `platform.MSYSTool`, shared by the control-mode dial
+  and the new attach relay.
+
 ## [0.9.1] — 2026-08-06
 
 ### Fixed

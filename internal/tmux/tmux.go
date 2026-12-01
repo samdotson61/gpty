@@ -80,8 +80,15 @@ func Console(args ...string) int {
 }
 
 // Interactive runs an ATTACHING tmux on the real terminal with the interactive
-// environment (Windows: no MSYS=noglob, so cygwin's pcon yields a real pty).
+// environment (Windows: no MSYS=noglob, so cygwin's pcon yields a real pty;
+// from an elevated console the client goes through a script(1) pty instead —
+// see interactive_windows.go).
 func Interactive(args ...string) int {
+	return interactiveRun(args)
+}
+
+// runDirect runs the attaching client straight on the real terminal.
+func runDirect(args []string) int {
 	c := cmd(true, args...)
 	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
 	return exitCode(c.Run())

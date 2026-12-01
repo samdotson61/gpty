@@ -9,6 +9,9 @@ import (
 
 const listSep = ":"
 
+// Elevated is a Windows concept (integrity levels); never true elsewhere.
+func Elevated() bool { return false }
+
 // defaultBin is the last resort when tmux isn't on PATH (PATH lookup already
 // failed). Returning the bare name yields a clear "executable file not found"
 // rather than a wrong absolute guess. `gpty doctor` gives the real fix.

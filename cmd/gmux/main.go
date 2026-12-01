@@ -35,7 +35,8 @@ const usage = `gmux — native tmux for humans (PowerShell-7 panes on Windows).
   gmux version
   gmux <tmux args...>                  anything else is passed to tmux
 Installed as 'tmux' (alias), the same commands apply: tmux new -t sesh.
-Env: GPTY_TMUX (tmux path), MSYS2_ROOT (Windows, default C:\msys64).`
+Env: GPTY_TMUX (tmux path), MSYS2_ROOT (Windows, default C:\msys64),
+     GPTY_NO_PTY_WRAP=1 (Windows: attach directly even from an elevated console).`
 
 // invokedAsTmux reports whether this binary was invoked under the name "tmux"
 // — the alias the installers create. Same dispatch either way; only the

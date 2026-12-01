@@ -95,6 +95,11 @@ func runDoctor(args []string) error {
 		} else {
 			fmt.Println("  ✓ pwsh (PowerShell 7) found")
 		}
+		if platform.Elevated() {
+			fmt.Println("  i elevated console — attaching (gmux/tmux new, attach) goes through a cygwin pty relay,")
+			fmt.Println("    because the shared tmux server runs at normal integrity and can't open an elevated console.")
+			fmt.Println("    Panes run at the server's (normal) integrity, not the tab's. GPTY_NO_PTY_WRAP=1 disables the relay.")
+		}
 	}
 
 	if os.Getenv("TMUX") != "" {

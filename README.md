@@ -131,6 +131,16 @@ claude mcp add gpty -- gpty mcp --tools crew      # mesh + prime_directive + red
 gpty mcp --tools pty_send,pty_snapshot,pane_split # or an exact list
 ```
 
+**Elevated (Administrator) terminals on Windows.** If your terminal runs
+elevated — e.g. Windows Terminal with `"elevate": true` — the shared tmux
+server (started at normal integrity by your agents) is not allowed to open
+that console, so plain tmux fails with `open terminal failed: not a terminal`.
+gmux, the `tmux` alias and gpty detect this and attach through a cygwin pty
+relay instead: input, output, Unicode, Ctrl-C and window resizes all pass
+through. Panes still run at the server's normal integrity, not the tab's.
+`gpty doctor` reports when the relay is in use; `GPTY_NO_PTY_WRAP=1` turns it
+off.
+
 **As a cloud / remote agent, over MCP HTTP:**
 
 ```sh
